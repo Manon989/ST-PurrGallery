@@ -50,7 +50,10 @@ jQuery(() => {
  if(action==='delete'){
  const targets=cards().filter(c=>picked.has(key(c))&&c.getAttribute('custom')!=='true'&&!c.getAttribute('bgfile').startsWith('__')&&c.getAttribute('bgfile')!==background_settings.name&&!c.classList.contains('locked-background'));
  if(!targets.length){toastr.warning('没有可删除的全局背景（当前背景、内置背景及聊天背景受保护）');return;}
- if(!window.confirm('永久删除 '+targets.length+' 张全局背景？无法撤销。'))return;
+ const message='永久删除 '+targets.length+' 张全局背景？无法撤销。';
+ busy=true;sync();let confirmed=false;
+ try{confirmed=window.PurrUI?.confirm?await window.PurrUI.confirm(message,{title:'删除背景',confirmText:'删除',danger:true}):window.confirm(message);}finally{busy=false;sync();}
+ if(!confirmed)return;
  busy=true;sync();let ok=0,fail=0;
  try{for(const card of targets){try{const res=await fetch('/api/backgrounds/delete',{method:'POST',headers:getRequestHeaders(),body:JSON.stringify({bg:card.getAttribute('bgfile')})});if(!res.ok)throw Error(res.status);ok++;}catch(err){console.error(err);fail++;}}await getBackgrounds();}catch(err){console.error(err);toastr.warning('刷新图库失败，请重新打开酒馆');}finally{busy=false;reset();toastr.info('删除成功 '+ok+' 张，失败 '+fail+' 张');}
  }
